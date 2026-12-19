@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/build-ios-ipa.yml'
 
 permissions:
   contents: write
