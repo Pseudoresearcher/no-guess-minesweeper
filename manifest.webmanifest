@@ -1,0 +1,31 @@
+{
+  "name": "无猜扫雷 · Logic Minesweeper",
+  "short_name": "无猜扫雷",
+  "description": "首击必安全、100% 纯逻辑无猜扫雷：支持横竖屏全屏铺满、短按翻开、长按插旗、双击连片展开，支持完全离线运行。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f4f8",
+  "theme_color": "#2563eb",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
