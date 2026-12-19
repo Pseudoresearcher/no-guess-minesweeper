@@ -1,0 +1,3103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="无猜扫雷" />
+  <title>无猜扫雷 · Logic Minesweeper</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-muted: #f7f9fc;
+      --surface-elevated: #ffffff;
+      --border: #dfe5ee;
+      --border-strong: #c8d2e0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #7c8ba1;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success: #15803d;
+      --success-bg: #ecfdf5;
+      --success-border: #86efac;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+
+      /* Tactile tile tokens */
+      --board-bg: #cfd7e3;
+      --tile-closed: #e4eaf2;
+      --tile-closed-hover: #dae3ef;
+      --tile-closed-top: #f7f9fc;
+      --tile-closed-bottom: #b9c4d4;
+      --tile-open: #f7f9fc;
+      --tile-open-border: #dce3ed;
+      --tile-pressed: #d1dbe8;
+      --tile-exploded: #fee2e2;
+
+      /* Classic crisp number colors */
+      --n1: #2563eb;
+      --n2: #15803d;
+      --n3: #dc2626;
+      --n4: #4338ca;
+      --n5: #991b1b;
+      --n6: #0f766e;
+      --n7: #1e293b;
+      --n8: #64748b;
+
+      --cell-size: 32px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 8px 28px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c111b;
+      --surface: #151c2c;
+      --surface-muted: #1b2437;
+      --surface-elevated: #1e293e;
+      --border: #28354d;
+      --border-strong: #394b6b;
+      --text: #f1f5f9;
+      --text-secondary: #b6c4d8;
+      --text-muted: #7e92b0;
+      --accent: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-border: rgba(96, 165, 250, 0.42);
+      --success: #4ade80;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --success-border: rgba(74, 222, 128, 0.45);
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-border: rgba(248, 113, 113, 0.48);
+      --warn: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-border: rgba(251, 191, 36, 0.45);
+
+      --board-bg: #0f1624;
+      --tile-closed: #26334a;
+      --tile-closed-hover: #2f3f5c;
+      --tile-closed-top: #374a6b;
+      --tile-closed-bottom: #161f30;
+      --tile-open: #131b2b;
+      --tile-open-border: #202d44;
+      --tile-pressed: #1d283c;
+      --tile-exploded: rgba(220, 38, 38, 0.35);
+
+      --n1: #60a5fa;
+      --n2: #4ade80;
+      --n3: #f87171;
+      --n4: #a78bfa;
+      --n5: #fb923c;
+      --n6: #2dd4bf;
+      --n7: #e2e8f0;
+      --n8: #94a3b8;
+
+      --shadow-card: 0 12px 34px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Preset Selector Bar */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .controls-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .preset-meta {
+      font-size: 11px;
+      opacity: 0.78;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Size Drawer */
+    .custom-drawer {
+      display: none;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .custom-drawer.open {
+      display: flex;
+    }
+
+    .quick-squares {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quick-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 2px;
+    }
+
+    .chip-btn {
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .num-input {
+      width: 58px;
+      padding: 5px 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .custom-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .custom-summary {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .custom-summary strong {
+      color: var(--text);
+    }
+
+    .primary-btn {
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Main Game Stage Card */
+    .stage-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* HUD */
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group.right {
+      justify-content: flex-end;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      min-width: 82px;
+    }
+
+    .stat-pill svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .stat-num {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .face-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .face-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .face-btn:active {
+      transform: scale(0.94);
+    }
+
+    .face-btn svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    /* Action Bar (Mode Switch + Hint + Zoom + Proof Badge) */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .seg-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    .seg-btn.active.flag-mode {
+      color: var(--danger);
+    }
+
+    .tool-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hint-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .hint-btn:hover {
+      filter: brightness(0.97);
+    }
+
+    .hint-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hint-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .zoom-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      height: 32px;
+      min-width: 30px;
+      padding: 0 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zoom-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .zoom-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+
+    /* Verification & Hint Banner */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .status-strip.verified {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .status-strip.hint {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .status-strip.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .status-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 200px;
+      line-height: 1.45;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    [data-theme="dark"] .status-badge {
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .status-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-action-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Board Viewport & Grid */
+    .board-viewport {
+      width: 100%;
+      overflow: auto;
+      padding: 8px 4px;
+      display: flex;
+      justify-content: safe center;
+      align-items: flex-start;
+      border-radius: var(--radius-md);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      min-height: 220px;
+      max-height: 70vh;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    .board-frame {
+      padding: 8px;
+      border-radius: 14px;
+      background: var(--board-bg);
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.14);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      position: relative;
+    }
+
+    .board-grid {
+      display: grid;
+      gap: 2px;
+      grid-template-columns: repeat(var(--cols, 9), var(--cell-size));
+      grid-template-rows: repeat(var(--rows, 9), var(--cell-size));
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border-radius: max(4px, calc(var(--cell-size) * 0.17));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: calc(var(--cell-size) * 0.54);
+      line-height: 1;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.08s ease, background-color 0.1s ease, box-shadow 0.12s ease;
+      padding: 0;
+      border: none;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .cell.closed {
+      background: var(--tile-closed);
+      box-shadow:
+        inset 0 2px 0 var(--tile-closed-top),
+        inset 0 -2px 0 var(--tile-closed-bottom);
+    }
+
+    .cell.closed:hover {
+      background: var(--tile-closed-hover);
+    }
+
+    .cell.closed.pressed {
+      background: var(--tile-pressed);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.18);
+      transform: scale(0.95);
+    }
+
+    .cell.open {
+      background: var(--tile-open);
+      border: 1px solid var(--tile-open-border);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .cell.open.chordable {
+      cursor: pointer;
+    }
+
+    .cell.open.exploded {
+      background: var(--tile-exploded);
+      border-color: var(--danger);
+    }
+
+    .cell.wrong-flag {
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger);
+    }
+
+    .cell.n1 { color: var(--n1); }
+    .cell.n2 { color: var(--n2); }
+    .cell.n3 { color: var(--n3); }
+    .cell.n4 { color: var(--n4); }
+    .cell.n5 { color: var(--n5); }
+    .cell.n6 { color: var(--n6); }
+    .cell.n7 { color: var(--n7); }
+    .cell.n8 { color: var(--n8); }
+
+    .cell svg {
+      width: 66%;
+      height: 66%;
+      pointer-events: none;
+    }
+
+    /* Hint Highlights */
+    @keyframes hintPulseSafe {
+      0%, 100% { box-shadow: 0 0 0 2px #16a34a, 0 0 0 5px rgba(22, 163, 74, 0.28); }
+      50% { box-shadow: 0 0 0 2.5px #16a34a, 0 0 0 8px rgba(22, 163, 74, 0.08); }
+    }
+    @keyframes hintPulseMine {
+      0%, 100% { box-shadow: 0 0 0 2px #dc2626, 0 0 0 5px rgba(220, 38, 38, 0.3); }
+      50% { box-shadow: 0 0 0 2.5px #dc2626, 0 0 0 8px rgba(220, 38, 38, 0.08); }
+    }
+
+    .cell.hint-clue {
+      box-shadow: inset 0 0 0 2px #f59e0b !important;
+      background: var(--warn-bg) !important;
+    }
+
+    .cell.hint-safe {
+      z-index: 3;
+      animation: hintPulseSafe 1.25s ease-in-out infinite;
+      background: #dcfce7 !important;
+    }
+
+    [data-theme="dark"] .cell.hint-safe {
+      background: rgba(34, 197, 94, 0.34) !important;
+    }
+
+    .cell.hint-mine {
+      z-index: 3;
+      animation: hintPulseMine 1.25s ease-in-out infinite;
+      background: #fee2e2 !important;
+    }
+
+    [data-theme="dark"] .cell.hint-mine {
+      background: rgba(239, 68, 68, 0.38) !important;
+    }
+
+    .cell.chord-highlight {
+      background: var(--tile-pressed);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+
+    /* Footer Tips & Best Records */
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .info-card {
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .info-card h3 {
+      margin: 0 0 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .records-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .record-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--surface-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-val {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-muted);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      height: 4px;
+      width: 100%;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #10b981);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    @media (max-width: 600px) {
+      .app-shell { padding: 10px 10px 24px; gap: 10px; }
+      .hud { grid-template-columns: 1fr auto 1fr; padding: 8px; gap: 6px; }
+      .stat-pill { min-width: 68px; padding: 4px 8px; gap: 5px; }
+      .stat-num { font-size: 15px; }
+      .stat-label { display: none; }
+      .controls-card, .stage-card { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <circle cx="12" cy="12" r="5.2" fill="#ffffff"/>
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="10.2" cy="10.2" r="1.4" fill="#60a5fa"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">无猜扫雷 · Logic Minesweeper</div>
+          <div class="brand-sub">首击必安全 · 动态布雷 · 100% 纯逻辑可解验证</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnSound" class="icon-btn active" type="button" title="开关音效">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <span>音效</span>
+        </button>
+        <button id="btnTheme" class="icon-btn" type="button" title="切换浅色/深色主题">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span id="themeLabel">深色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Presets & Custom Size Card -->
+    <section class="card controls-card">
+      <div class="preset-row" id="presetBar">
+        <button class="preset-btn active" data-preset="beginner" type="button">
+          初级 <span class="preset-meta">9×9 · 10雷</span>
+        </button>
+        <button class="preset-btn" data-preset="intermediate" type="button">
+          中级 <span class="preset-meta">16×16 · 40雷</span>
+        </button>
+        <button class="preset-btn" data-preset="expert" type="button">
+          高级 <span class="preset-meta">16×30 · 99雷</span>
+        </button>
+        <button class="preset-btn" data-preset="expert_portrait" type="button">
+          竖屏高级 <span class="preset-meta">30×16 · 99雷</span>
+        </button>
+        <button class="preset-btn" data-preset="custom" id="btnCustomToggle" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+          自定义范围
+        </button>
+      </div>
+
+      <!-- Custom Grid Drawer -->
+      <div class="custom-drawer" id="customDrawer">
+        <div class="quick-squares">
+          <span class="quick-label">快捷方阵：</span>
+          <button type="button" class="chip-btn" data-sq="8">8×8</button>
+          <button type="button" class="chip-btn" data-sq="10">10×10</button>
+          <button type="button" class="chip-btn" data-sq="12">12×12</button>
+          <button type="button" class="chip-btn" data-sq="15">15×15</button>
+          <button type="button" class="chip-btn" data-sq="20">20×20</button>
+          <button type="button" class="chip-btn" data-sq="24">24×24</button>
+          <button type="button" class="chip-btn" data-sq="30">30×30</button>
+        </div>
+
+        <div class="quick-squares">
+          <span class="quick-label">雷数比例：</span>
+          <button type="button" class="chip-btn active" data-density="classic">传统自动</button>
+          <button type="button" class="chip-btn" data-density="easy">轻松 (~12.3%)</button>
+          <button type="button" class="chip-btn" data-density="medium">标准 (~15.6%)</button>
+          <button type="button" class="chip-btn" data-density="hard">硬核 (~20.6%)</button>
+          <button type="button" class="chip-btn" data-density="manual">手动指定</button>
+        </div>
+
+        <div class="custom-grid">
+          <div class="field">
+            <div class="field-header"><span>行数 (高)</span><span class="field-val" id="valRows">12</span></div>
+            <div class="range-row">
+              <input id="rangeRows" type="range" min="6" max="30" value="12" />
+              <input id="inputRows" class="num-input" type="number" min="6" max="30" value="12" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header"><span>列数 (宽)</span><span class="field-val" id="valCols">12</span></div>
+            <div class="range-row">
+              <input id="rangeCols" type="range" min="6" max="30" value="12" />
+              <input id="inputCols" class="num-input" type="number" min="6" max="30" value="12" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header"><span>地雷数量</span><span class="field-val" id="valMines">20</span></div>
+            <div class="range-row">
+              <input id="rangeMines" type="range" min="1" max="36" value="20" />
+              <input id="inputMines" class="num-input" type="number" min="1" max="36" value="20" />
+            </div>
+          </div>
+        </div>
+
+        <div class="custom-footer">
+          <div class="custom-summary" id="customSummary">共 144 格 · 20 颗雷 · 密度 13.9%</div>
+          <button id="btnApplyCustom" class="primary-btn" type="button">生成此规格盘面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Game Stage -->
+    <main class="card stage-card">
+      <!-- HUD -->
+      <div class="hud">
+        <div class="hud-group">
+          <div class="stat-pill" title="剩余未标雷数">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6 3v18" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M7 4l11 4.2L7 12.6V4z" fill="#ef4444"/>
+              <path d="M4 21h6" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span class="stat-num" id="mineCounter">010</span>
+            <span class="stat-label">余雷</span>
+          </div>
+          <div class="stat-pill" title="已开安全格进度">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span class="stat-num" id="progressPct">0%</span>
+            <span class="stat-label">进度</span>
+          </div>
+        </div>
+
+        <button id="btnReset" class="face-btn" type="button" title="重新开局 (快捷键 R)">
+          <svg id="faceSvg" viewBox="0 0 32 32"></svg>
+        </button>
+
+        <div class="hud-group right">
+          <div class="stat-pill" title="本局耗时（秒）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="13" r="8"/>
+              <path d="M12 9v4l2.5 2"/>
+              <path d="M9 2h6"/>
+            </svg>
+            <span class="stat-num" id="timerDisplay">000</span>
+            <span class="stat-label">秒</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-wrap" aria-hidden="true">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+
+      <!-- Mode Switch + Hint + Zoom -->
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="点击操作模式">
+          <button id="modeDig" class="seg-btn active" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4.5L19.5 9.5"/>
+              <path d="M5 19L16 8"/>
+              <path d="M12 5l7 7-2.5 2.5-7-7L12 5z"/>
+            </svg>
+            翻开
+          </button>
+          <button id="modeFlag" class="seg-btn flag-mode" type="button">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6 3v18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M7 4l11 4.2L7 12.6V4z" fill="currentColor"/>
+            </svg>
+            插旗
+          </button>
+        </div>
+
+        <div class="tool-right">
+          <button id="btnHint" class="hint-btn" type="button" disabled title="使用内置纯逻辑求解器指出下一步确定推理 (快捷键 H)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18h6"/><path d="M10 22h4"/>
+              <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+            </svg>
+            <span>推理提示</span>
+          </button>
+
+          <div class="zoom-group" title="缩放格子尺寸">
+            <button id="btnZoomOut" class="zoom-btn" type="button" aria-label="缩小格子">−</button>
+            <span class="zoom-sep"></span>
+            <button id="btnZoomFit" class="zoom-btn" type="button" title="自适应宽度">自适应</button>
+            <span class="zoom-sep"></span>
+            <button id="btnZoomIn" class="zoom-btn" type="button" aria-label="放大格子">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verification / Hint / Outcome Status Strip -->
+      <div class="status-strip" id="statusStrip">
+        <div class="status-main">
+          <span class="status-badge" id="statusBadge">首击保护</span>
+          <span id="statusText">点击任意格子开始：系统将在您首击后动态布雷，保证首击安全展开且全程无需盲猜。</span>
+        </div>
+        <div class="status-actions" id="statusActions"></div>
+      </div>
+
+      <!-- Board Container -->
+      <div class="board-viewport" id="boardViewport">
+        <div class="board-frame">
+          <div class="board-grid" id="boardGrid" role="grid" aria-label="扫雷棋盘"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Guides & Records -->
+    <section class="footer-grid">
+      <div class="info-card">
+        <h3>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          操作与无猜机制说明
+        </h3>
+        <div>
+          • <strong>桌面端</strong>：左键翻开，右键（或按 <span class="kbd">F</span> 切换插旗模式）标雷，点击已满足雷数的数字可快速展开周围（Chord）。<br/>
+          • <strong>触屏/未来 iPhone</strong>：点击翻开、长按插旗，也可一键切换「翻开 / 插旗」模式。<br/>
+          • <strong>无猜保证</strong>：首击后实时通过三层逻辑求解器（单格规则 → 相邻差分 → 局部组合与余雷全局推演）100% 验算整局可解性；若误踩雷可点击「回退失误」查看当时的确定推理。
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          本地最佳纪录（纯逻辑无提示通关）
+        </h3>
+        <div class="records-list" id="recordsList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  // =========================================================================
+  // 1. No-Guess Minesweeper Core Engine (Verified 100% Sound Solver + Generator)
+  // =========================================================================
+  const MinesweeperEngine = (function () {
+    'use strict';
+
+    const PRESETS = {
+      beginner: { id: 'beginner', name: '初级', rows: 9, cols: 9, mines: 10 },
+      intermediate: { id: 'intermediate', name: '中级', rows: 16, cols: 16, mines: 40 },
+      expert: { id: 'expert', name: '高级', rows: 16, cols: 30, mines: 99 },
+      expert_portrait: { id: 'expert_portrait', name: '竖屏高级', rows: 30, cols: 16, mines: 99 },
+    };
+
+    function getMaxRecommendedMines(rows, cols) {
+      const area = rows * cols;
+      const byOpening = Math.max(1, area - 9);
+      const byDensity = Math.max(1, Math.floor(area * 0.25));
+      return Math.min(byOpening, byDensity);
+    }
+
+    function recommendedMines(rows, cols, densityMode = 'classic') {
+      const area = rows * cols;
+      let ratio;
+      if (densityMode === 'easy') {
+        ratio = 10 / 81;
+      } else if (densityMode === 'medium') {
+        ratio = 40 / 256;
+      } else if (densityMode === 'hard') {
+        ratio = 99 / 480;
+      } else {
+        if (area <= 81) {
+          ratio = 10 / 81;
+        } else if (area <= 256) {
+          const t = (area - 81) / (256 - 81);
+          ratio = (10 / 81) * (1 - t) + (40 / 256) * t;
+        } else if (area <= 480) {
+          const t = (area - 256) / (480 - 256);
+          ratio = (40 / 256) * (1 - t) + (99 / 480) * t;
+        } else {
+          ratio = 99 / 480;
+        }
+      }
+      const maxSafe = getMaxRecommendedMines(rows, cols);
+      return Math.max(1, Math.min(maxSafe, Math.round(area * ratio)));
+    }
+
+    function buildNeighbors(rows, cols) {
+      const n = rows * cols;
+      const neighbors = new Array(n);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const list = [];
+          for (let dr = -1; dr <= 1; dr++) {
+            const nr = r + dr;
+            if (nr < 0 || nr >= rows) continue;
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nc = c + dc;
+              if (nc < 0 || nc >= cols) continue;
+              list.push(nr * cols + nc);
+            }
+          }
+          neighbors[r * cols + c] = list;
+        }
+      }
+      return neighbors;
+    }
+
+    function computeAdjacency(mines, neighbors) {
+      const n = mines.length;
+      const adj = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        if (mines[i]) {
+          adj[i] = 9;
+          continue;
+        }
+        let cnt = 0;
+        const nb = neighbors[i];
+        for (let k = 0; k < nb.length; k++) {
+          if (mines[nb[k]]) cnt++;
+        }
+        adj[i] = cnt;
+      }
+      return adj;
+    }
+
+    function convolveMasks(maskA, maskB, maxVal) {
+      let result = 0n;
+      let b = maskB;
+      let shift = 0n;
+      const clip = (1n << BigInt(maxVal + 1)) - 1n;
+      while (b > 0n) {
+        if (b & 1n) {
+          result |= (maskA << shift) & clip;
+        }
+        b >>= 1n;
+        shift += 1n;
+      }
+      return result;
+    }
+
+    function solveComponentCSP(comp, activeConstraints, cellToConstraints, remTotalMines, maxNodes) {
+      const compC = comp.compConstraints;
+      const compU = comp.compUnknowns;
+      const numC = compC.length;
+      const globalToLocalC = new Map();
+      for (let i = 0; i < numC; i++) globalToLocalC.set(compC[i], i);
+
+      const sigToGroup = new Map();
+      const rawGroups = [];
+      for (let i = 0; i < compU.length; i++) {
+        const u = compU[i];
+        const cs = cellToConstraints.get(u);
+        const localCs = [];
+        for (let k = 0; k < cs.length; k++) localCs.push(globalToLocalC.get(cs[k]));
+        localCs.sort((a, b) => a - b);
+        const sig = localCs.join(',');
+        let g = sigToGroup.get(sig);
+        if (g === undefined) {
+          g = rawGroups.length;
+          sigToGroup.set(sig, g);
+          rawGroups.push({ cells: [u], localCs, cap: 1 });
+        } else {
+          rawGroups[g].cells.push(u);
+          rawGroups[g].cap++;
+        }
+      }
+
+      const numG = rawGroups.length;
+      const cToRawG = Array.from({ length: numC }, () => []);
+      for (let g = 0; g < numG; g++) {
+        const lcs = rawGroups[g].localCs;
+        for (let k = 0; k < lcs.length; k++) cToRawG[lcs[k]].push(g);
+      }
+
+      let startG = 0;
+      for (let g = 1; g < numG; g++) {
+        if (rawGroups[g].localCs.length > rawGroups[startG].localCs.length) startG = g;
+      }
+
+      const orderedIdx = [];
+      const addedG = new Uint8Array(numG);
+      const closedCount = new Int32Array(numC);
+      for (let c = 0; c < numC; c++) closedCount[c] = cToRawG[c].length;
+
+      addedG[startG] = 1;
+      orderedIdx.push(startG);
+      const activeC = new Uint8Array(numC);
+      for (const c of rawGroups[startG].localCs) {
+        activeC[c] = 1;
+        closedCount[c]--;
+      }
+
+      while (orderedIdx.length < numG) {
+        let bestG = -1;
+        let bestScore = -1e9;
+        for (let g = 0; g < numG; g++) {
+          if (addedG[g]) continue;
+          let score = 0;
+          const lcs = rawGroups[g].localCs;
+          for (let k = 0; k < lcs.length; k++) {
+            const c = lcs[k];
+            if (closedCount[c] === 1) score += 100;
+            else if (activeC[c]) score += 20;
+            else score += 1;
+          }
+          score -= rawGroups[g].cap * 0.5;
+          if (score > bestScore) {
+            bestScore = score;
+            bestG = g;
+          }
+        }
+        addedG[bestG] = 1;
+        orderedIdx.push(bestG);
+        for (const c of rawGroups[bestG].localCs) {
+          activeC[c] = 1;
+          closedCount[c]--;
+        }
+      }
+
+      const groups = orderedIdx.map((idx) => rawGroups[idx]);
+      const cRemNeeded = new Int32Array(numC);
+      const cRemCap = new Int32Array(numC);
+      for (let c = 0; c < numC; c++) {
+        cRemNeeded[c] = activeConstraints[compC[c]].rem;
+        cRemCap[c] = activeConstraints[compC[c]].unknowns.length;
+      }
+
+      const assignment = new Int32Array(numG);
+      const canZeroMask = new Array(numG).fill(0n);
+      const canOneMask = new Array(numG).fill(0n);
+      let mineMask = 0n;
+      let nodes = 0;
+      let capped = false;
+      let totalSolutions = 0;
+      const maxCap = compU.length;
+
+      function dfs(gIdx, curMines) {
+        if (capped) return;
+        nodes++;
+        if (nodes > maxNodes) {
+          capped = true;
+          return;
+        }
+        if (gIdx === numG) {
+          totalSolutions++;
+          const bit = 1n << BigInt(curMines);
+          mineMask |= bit;
+          for (let g = 0; g < numG; g++) {
+            const val = assignment[g];
+            if (val < groups[g].cap) canZeroMask[g] |= bit;
+            if (val > 0) canOneMask[g] |= bit;
+          }
+          return;
+        }
+
+        const grp = groups[gIdx];
+        const cap = grp.cap;
+        const lcs = grp.localCs;
+        const lcsLen = lcs.length;
+
+        let lo = 0;
+        let hi = Math.min(cap, remTotalMines - curMines);
+
+        for (let k = 0; k < lcsLen; k++) {
+          const c = lcs[k];
+          const otherCap = cRemCap[c] - cap;
+          const needed = cRemNeeded[c];
+          const minForC = needed - otherCap;
+          if (minForC > lo) lo = minForC;
+          if (needed < hi) hi = needed;
+        }
+        if (lo > hi) return;
+
+        for (let k = 0; k < lcsLen; k++) cRemCap[lcs[k]] -= cap;
+        for (let val = lo; val <= hi; val++) {
+          assignment[gIdx] = val;
+          for (let k = 0; k < lcsLen; k++) cRemNeeded[lcs[k]] -= val;
+          dfs(gIdx + 1, curMines + val);
+          for (let k = 0; k < lcsLen; k++) cRemNeeded[lcs[k]] += val;
+          if (capped) break;
+        }
+        for (let k = 0; k < lcsLen; k++) cRemCap[lcs[k]] += cap;
+      }
+
+      dfs(0, 0);
+
+      if (capped) return { capped: true, groups, mineMask: 0n, canZeroMask, canOneMask, maxCap, contradiction: false };
+      if (totalSolutions === 0) return { capped: false, groups, mineMask: 0n, canZeroMask, canOneMask, maxCap, contradiction: true };
+      return { capped: false, groups, mineMask, canZeroMask, canOneMask, maxCap, contradiction: false };
+    }
+
+    function findLogicalStep(state, adj, neighbors, totalMines, options) {
+      const n = state.length;
+      const maxNodes = (options && options.maxNodes) || 12000;
+      const singleStepExplain = Boolean(options && options.explain);
+
+      let revealedCount = 0;
+      let knownMines = 0;
+      const activeConstraints = [];
+      const cellToConstraints = new Map();
+
+      for (let i = 0; i < n; i++) {
+        const s = state[i];
+        if (s === 2) {
+          knownMines++;
+        } else if (s === 1) {
+          revealedCount++;
+          const nb = neighbors[i];
+          let adjMines = 0;
+          let unknowns = null;
+          for (let k = 0; k < nb.length; k++) {
+            const u = nb[k];
+            const us = state[u];
+            if (us === 2) adjMines++;
+            else if (us === 0) {
+              if (unknowns === null) unknowns = [];
+              unknowns.push(u);
+            }
+          }
+          if (unknowns !== null && unknowns.length > 0) {
+            const rem = adj[i] - adjMines;
+            if (rem < 0 || rem > unknowns.length) {
+              return { contradiction: true, clue: i, safes: [], mines: [], clues: [i] };
+            }
+            if (singleStepExplain) {
+              if (rem === 0) {
+                return { tier: 1, rule: 'single_safe', safes: unknowns, mines: [], clues: [i], capped: false };
+              }
+              if (rem === unknowns.length) {
+                return { tier: 1, rule: 'single_mine', safes: [], mines: unknowns, clues: [i], capped: false };
+              }
+            }
+            const cIdx = activeConstraints.length;
+            activeConstraints.push({ cell: i, rem, unknowns });
+            for (let k = 0; k < unknowns.length; k++) {
+              const u = unknowns[k];
+              let arr = cellToConstraints.get(u);
+              if (!arr) {
+                arr = [];
+                cellToConstraints.set(u, arr);
+              }
+              arr.push(cIdx);
+            }
+          }
+        }
+      }
+
+      if (!singleStepExplain) {
+        const safeSet = new Set();
+        const mineSet = new Set();
+        const clueList = [];
+        for (let i = 0; i < activeConstraints.length; i++) {
+          const c = activeConstraints[i];
+          if (c.rem === 0) {
+            clueList.push(c.cell);
+            for (let k = 0; k < c.unknowns.length; k++) safeSet.add(c.unknowns[k]);
+          } else if (c.rem === c.unknowns.length) {
+            clueList.push(c.cell);
+            for (let k = 0; k < c.unknowns.length; k++) mineSet.add(c.unknowns[k]);
+          }
+        }
+        if (safeSet.size > 0 || mineSet.size > 0) {
+          return {
+            tier: 1,
+            rule: safeSet.size > 0 ? 'single_safe' : 'single_mine',
+            safes: Array.from(safeSet),
+            mines: Array.from(mineSet),
+            clues: clueList,
+            capped: false,
+          };
+        }
+      }
+
+      const remTotalMines = totalMines - knownMines;
+      const totalUnknown = n - revealedCount - knownMines;
+      if (totalUnknown === 0) return null;
+      if (remTotalMines < 0 || remTotalMines > totalUnknown) {
+        return { contradiction: true, safes: [], mines: [], clues: [] };
+      }
+      if (remTotalMines === 0) {
+        const safes = [];
+        for (let i = 0; i < n; i++) if (state[i] === 0) safes.push(i);
+        return { tier: 1, rule: 'global_zero', safes, mines: [], clues: [], capped: false };
+      }
+      if (remTotalMines === totalUnknown) {
+        const mines = [];
+        for (let i = 0; i < n; i++) if (state[i] === 0) mines.push(i);
+        return { tier: 1, rule: 'global_all_mines', safes: [], mines, clues: [], capped: false };
+      }
+
+      // Tier 2: Pairwise overlap / subset-difference
+      if (activeConstraints.length >= 2) {
+        const seenPairs = new Set();
+        const safeSet = new Set();
+        const mineSet = new Set();
+        const clueSet = new Set();
+
+        for (const cIndices of cellToConstraints.values()) {
+          const len = cIndices.length;
+          for (let a = 0; a < len; a++) {
+            for (let b = a + 1; b < len; b++) {
+              const iA = cIndices[a];
+              const iB = cIndices[b];
+              const pairKey = iA < iB ? iA * 100000 + iB : iB * 100000 + iA;
+              if (seenPairs.has(pairKey)) continue;
+              seenPairs.add(pairKey);
+
+              const cA = activeConstraints[iA];
+              const cB = activeConstraints[iB];
+              const uA = cA.unknowns;
+              const uB = cB.unknowns;
+
+              const aOnly = [];
+              for (let k = 0; k < uA.length; k++) if (uB.indexOf(uA[k]) === -1) aOnly.push(uA[k]);
+              const bOnly = [];
+              for (let k = 0; k < uB.length; k++) if (uA.indexOf(uB[k]) === -1) bOnly.push(uB[k]);
+              if (aOnly.length === 0 && bOnly.length === 0) continue;
+
+              const diff = cA.rem - cB.rem;
+              if (diff === aOnly.length) {
+                if (singleStepExplain) {
+                  return { tier: 2, rule: 'subset_diff', safes: bOnly, mines: aOnly, clues: [cA.cell, cB.cell], capped: false };
+                }
+                for (let k = 0; k < aOnly.length; k++) mineSet.add(aOnly[k]);
+                for (let k = 0; k < bOnly.length; k++) safeSet.add(bOnly[k]);
+                clueSet.add(cA.cell);
+                clueSet.add(cB.cell);
+              } else if (-diff === bOnly.length) {
+                if (singleStepExplain) {
+                  return { tier: 2, rule: 'subset_diff', safes: aOnly, mines: bOnly, clues: [cA.cell, cB.cell], capped: false };
+                }
+                for (let k = 0; k < bOnly.length; k++) mineSet.add(bOnly[k]);
+                for (let k = 0; k < aOnly.length; k++) safeSet.add(aOnly[k]);
+                clueSet.add(cA.cell);
+                clueSet.add(cB.cell);
+              }
+            }
+          }
+        }
+        if (safeSet.size > 0 || mineSet.size > 0) {
+          return { tier: 2, rule: 'subset_diff', safes: Array.from(safeSet), mines: Array.from(mineSet), clues: Array.from(clueSet), capped: false };
+        }
+      }
+
+      // Tier 3: Connected-Component Exact CSP + Global Mine-Count Coupling
+      if (activeConstraints.length === 0) return null;
+
+      const visitedC = new Uint8Array(activeConstraints.length);
+      const visitedU = new Set();
+      const components = [];
+
+      for (let i = 0; i < activeConstraints.length; i++) {
+        if (visitedC[i]) continue;
+        const compConstraints = [];
+        const compUnknowns = [];
+        const qC = [i];
+        visitedC[i] = 1;
+        while (qC.length > 0) {
+          const ci = qC.pop();
+          compConstraints.push(ci);
+          const unks = activeConstraints[ci].unknowns;
+          for (let k = 0; k < unks.length; k++) {
+            const u = unks[k];
+            if (!visitedU.has(u)) {
+              visitedU.add(u);
+              compUnknowns.push(u);
+              const adjCs = cellToConstraints.get(u);
+              for (let m = 0; m < adjCs.length; m++) {
+                const nci = adjCs[m];
+                if (!visitedC[nci]) {
+                  visitedC[nci] = 1;
+                  qC.push(nci);
+                }
+              }
+            }
+          }
+        }
+        components.push({ compConstraints, compUnknowns });
+      }
+
+      const compResults = [];
+      let anyCapped = false;
+      const localSafeSet = new Set();
+      const localMineSet = new Set();
+      const localClueSet = new Set();
+
+      for (let ci = 0; ci < components.length; ci++) {
+        const comp = components[ci];
+        const res = solveComponentCSP(comp, activeConstraints, cellToConstraints, remTotalMines, maxNodes);
+        if (res.contradiction) {
+          return { contradiction: true, safes: [], mines: [], clues: comp.compConstraints.map((idx) => activeConstraints[idx].cell) };
+        }
+        compResults.push(res);
+        if (res.capped) {
+          anyCapped = true;
+          continue;
+        }
+
+        const groups = res.groups;
+        const mask = res.mineMask;
+        let foundHere = false;
+        const hereSafes = [];
+        const hereMines = [];
+
+        for (let g = 0; g < groups.length; g++) {
+          const canZero = (res.canZeroMask[g] & mask) !== 0n;
+          const canOne = (res.canOneMask[g] & mask) !== 0n;
+          if (!canOne && canZero) {
+            foundHere = true;
+            for (let k = 0; k < groups[g].cells.length; k++) {
+              localSafeSet.add(groups[g].cells[k]);
+              hereSafes.push(groups[g].cells[k]);
+            }
+          } else if (!canZero && canOne) {
+            foundHere = true;
+            for (let k = 0; k < groups[g].cells.length; k++) {
+              localMineSet.add(groups[g].cells[k]);
+              hereMines.push(groups[g].cells[k]);
+            }
+          }
+        }
+        if (foundHere) {
+          const compClues = comp.compConstraints.map((idx) => activeConstraints[idx].cell);
+          if (singleStepExplain) {
+            return { tier: 3, rule: 'csp_local', safes: hereSafes, mines: hereMines, clues: compClues, capped: false };
+          }
+          for (let k = 0; k < compClues.length; k++) localClueSet.add(compClues[k]);
+        }
+      }
+
+      if (localSafeSet.size > 0 || localMineSet.size > 0) {
+        return { tier: 3, rule: 'csp_local', safes: Array.from(localSafeSet), mines: Array.from(localMineSet), clues: Array.from(localClueSet), capped: anyCapped };
+      }
+
+      if (!anyCapped && compResults.length > 0) {
+        const m = compResults.length;
+        const frontierCount = visitedU.size;
+        const outsideCount = totalUnknown - frontierCount;
+
+        const prefix = new Array(m);
+        const suffix = new Array(m);
+        prefix[0] = 1n;
+        for (let i = 1; i < m; i++) prefix[i] = convolveMasks(prefix[i - 1], compResults[i - 1].mineMask, remTotalMines);
+        suffix[m - 1] = 1n;
+        for (let i = m - 2; i >= 0; i--) suffix[i] = convolveMasks(suffix[i + 1], compResults[i + 1].mineMask, remTotalMines);
+        const totalFrontMask = convolveMasks(prefix[m - 1], compResults[m - 1].mineMask, remTotalMines);
+
+        const minF = Math.max(0, remTotalMines - outsideCount);
+        const maxF = remTotalMines;
+
+        let feasibleFrontMask = 0n;
+        for (let f = minF; f <= maxF; f++) {
+          if ((totalFrontMask >> BigInt(f)) & 1n) feasibleFrontMask |= 1n << BigInt(f);
+        }
+        if (feasibleFrontMask === 0n) return { contradiction: true, safes: [], mines: [], clues: [] };
+
+        const globalSafes = new Set();
+        const globalMines = new Set();
+        const globalClues = new Set();
+
+        if (outsideCount > 0) {
+          let canOutsideHaveMine = false;
+          let canOutsideHaveSafe = false;
+          for (let f = minF; f <= maxF; f++) {
+            if ((feasibleFrontMask >> BigInt(f)) & 1n) {
+              const outMines = remTotalMines - f;
+              if (outMines > 0) canOutsideHaveMine = true;
+              if (outMines < outsideCount) canOutsideHaveSafe = true;
+            }
+          }
+          if (!canOutsideHaveMine) {
+            for (let i = 0; i < n; i++) if (state[i] === 0 && !visitedU.has(i)) globalSafes.add(i);
+          } else if (!canOutsideHaveSafe) {
+            for (let i = 0; i < n; i++) if (state[i] === 0 && !visitedU.has(i)) globalMines.add(i);
+          }
+        }
+
+        for (let i = 0; i < m; i++) {
+          const res = compResults[i];
+          const otherMask = convolveMasks(prefix[i], suffix[i], remTotalMines);
+          let validCompMask = 0n;
+          for (let mk = 0; mk <= res.maxCap && mk <= remTotalMines; mk++) {
+            if (!((res.mineMask >> BigInt(mk)) & 1n)) continue;
+            const loO = Math.max(0, minF - mk);
+            const hiO = maxF - mk;
+            if (loO <= hiO) {
+              const windowMask = ((1n << BigInt(hiO - loO + 1)) - 1n) << BigInt(loO);
+              if ((otherMask & windowMask) !== 0n) validCompMask |= 1n << BigInt(mk);
+            }
+          }
+          if (validCompMask !== res.mineMask) {
+            const groups = res.groups;
+            let deducedInComp = false;
+            for (let g = 0; g < groups.length; g++) {
+              const canZero = (res.canZeroMask[g] & validCompMask) !== 0n;
+              const canOne = (res.canOneMask[g] & validCompMask) !== 0n;
+              if (!canOne && canZero) {
+                deducedInComp = true;
+                for (let k = 0; k < groups[g].cells.length; k++) globalSafes.add(groups[g].cells[k]);
+              } else if (!canZero && canOne) {
+                deducedInComp = true;
+                for (let k = 0; k < groups[g].cells.length; k++) globalMines.add(groups[g].cells[k]);
+              }
+            }
+            if (deducedInComp) {
+              for (let k = 0; k < components[i].compConstraints.length; k++) {
+                globalClues.add(activeConstraints[components[i].compConstraints[k]].cell);
+              }
+            }
+          }
+        }
+
+        if (globalSafes.size > 0 || globalMines.size > 0) {
+          if (globalClues.size === 0) {
+            for (let i = 0; i < activeConstraints.length; i++) globalClues.add(activeConstraints[i].cell);
+          }
+          return { tier: 3, rule: 'global_count', safes: Array.from(globalSafes), mines: Array.from(globalMines), clues: Array.from(globalClues), capped: false };
+        }
+      }
+
+      return null;
+    }
+
+    function solveBoard(mines, rows, cols, totalMines, startIdx, options) {
+      const n = rows * cols;
+      const neighbors = (options && options.neighbors) || buildNeighbors(rows, cols);
+      const adj = computeAdjacency(mines, neighbors);
+      const state = new Uint8Array(n);
+      let revealedCount = 0;
+      let deducedMines = 0;
+      let maxTierUsed = 1;
+      let steps = 0;
+      const bfsQueue = new Int32Array(n);
+
+      function revealSafe(idx) {
+        if (state[idx] !== 0) return;
+        let head = 0, tail = 0;
+        state[idx] = 1;
+        revealedCount++;
+        bfsQueue[tail++] = idx;
+        while (head < tail) {
+          const cur = bfsQueue[head++];
+          if (adj[cur] === 0) {
+            const nb = neighbors[cur];
+            for (let k = 0; k < nb.length; k++) {
+              const nxt = nb[k];
+              if (state[nxt] === 0) {
+                state[nxt] = 1;
+                revealedCount++;
+                bfsQueue[tail++] = nxt;
+              }
+            }
+          }
+        }
+      }
+
+      function markMine(idx) {
+        if (state[idx] !== 0) return;
+        state[idx] = 2;
+        deducedMines++;
+      }
+
+      if (mines[startIdx]) {
+        return { solved: false, solvedCount: 0, revealedCount: 0, deducedMines: 0, state, adj, frontierUnknowns: [], deepUnknowns: [], maxTierUsed: 0, steps: 0 };
+      }
+
+      revealSafe(startIdx);
+      while (revealedCount + deducedMines < n) {
+        const step = findLogicalStep(state, adj, neighbors, totalMines, options);
+        if (!step || step.contradiction || (step.safes.length === 0 && step.mines.length === 0)) break;
+        steps++;
+        if (step.tier > maxTierUsed) maxTierUsed = step.tier;
+        for (let i = 0; i < step.mines.length; i++) markMine(step.mines[i]);
+        for (let i = 0; i < step.safes.length; i++) revealSafe(step.safes[i]);
+      }
+
+      const solvedCount = revealedCount + deducedMines;
+      const solved = solvedCount === n;
+      const frontierUnknowns = [];
+      const deepUnknowns = [];
+      if (!solved) {
+        for (let i = 0; i < n; i++) {
+          if (state[i] !== 0) continue;
+          const nb = neighbors[i];
+          let touchesRevealed = false;
+          for (let k = 0; k < nb.length; k++) {
+            if (state[nb[k]] === 1) { touchesRevealed = true; break; }
+          }
+          if (touchesRevealed) frontierUnknowns.push(i);
+          else deepUnknowns.push(i);
+        }
+      }
+
+      return { solved, solvedCount, revealedCount, deducedMines, state, adj, frontierUnknowns, deepUnknowns, maxTierUsed, steps };
+    }
+
+    function generateNoGuessBoard(rows, cols, totalMines, startIdx, options) {
+      const t0 = performance.now();
+      const n = rows * cols;
+      const neighbors = (options && options.neighbors) || buildNeighbors(rows, cols);
+      const maxTimeMs = (options && options.maxTimeMs) || 2500;
+      const maxRestarts = (options && options.maxRestarts) || 120;
+      const solverOpts = { neighbors, maxNodes: 5000 };
+      const auditOpts = { neighbors, maxNodes: 20000 };
+
+      const protectedMask = new Uint8Array(n);
+      protectedMask[startIdx] = 1;
+      if (n - (neighbors[startIdx].length + 1) >= totalMines) {
+        const nb = neighbors[startIdx];
+        for (let k = 0; k < nb.length; k++) protectedMask[nb[k]] = 1;
+      }
+
+      const allowedCells = [];
+      for (let i = 0; i < n; i++) if (!protectedMask[i]) allowedCells.push(i);
+      const clampedMines = Math.max(0, Math.min(totalMines, allowedCells.length));
+
+      function makeRandomMines() {
+        const mines = new Uint8Array(n);
+        const pool = allowedCells.slice();
+        for (let i = 0; i < clampedMines; i++) {
+          const j = i + Math.floor(Math.random() * (pool.length - i));
+          const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          mines[pool[i]] = 1;
+        }
+        return mines;
+      }
+
+      let bestGlobalMines = null;
+      let bestGlobalSolved = -1;
+      let totalSolves = 0;
+
+      for (let restart = 0; restart < maxRestarts; restart++) {
+        if (restart > 0 && performance.now() - t0 > maxTimeMs) break;
+
+        const mines = makeRandomMines();
+        let res = solveBoard(mines, rows, cols, clampedMines, startIdx, solverOpts);
+        totalSolves++;
+
+        if (res.solved) {
+          return { mines, adj: res.adj, verifiedNoGuess: true, maxTierUsed: res.maxTierUsed, steps: res.steps, solves: totalSolves, elapsedMs: performance.now() - t0 };
+        }
+        if (res.solvedCount > bestGlobalSolved) {
+          bestGlobalSolved = res.solvedCount;
+          bestGlobalMines = mines.slice();
+        }
+
+        let stagnation = 0;
+        const maxStepsPerRestart = n >= 300 ? 75 : 50;
+
+        for (let iter = 0; iter < maxStepsPerRestart; iter++) {
+          if ((iter & 7) === 7 && performance.now() - t0 > maxTimeMs) break;
+          const F = res.frontierUnknowns;
+          const D = res.deepUnknowns;
+          if (F.length === 0) break;
+
+          const fMines = [], fSafes = [], dMines = [], dSafes = [];
+          for (let k = 0; k < F.length; k++) (mines[F[k]] ? fMines : fSafes).push(F[k]);
+          for (let k = 0; k < D.length; k++) (mines[D[k]] ? dMines : dSafes).push(D[k]);
+
+          let a = -1, b = -1;
+          const r = Math.random();
+
+          if (D.length > 0 && r < 0.72) {
+            const canFtoD = fMines.length > 0 && dSafes.length > 0;
+            const canDtoF = dMines.length > 0 && fSafes.length > 0;
+            if (canFtoD && (!canDtoF || Math.random() < 0.5)) {
+              a = fMines[Math.floor(Math.random() * fMines.length)];
+              b = dSafes[Math.floor(Math.random() * dSafes.length)];
+            } else if (canDtoF) {
+              a = dMines[Math.floor(Math.random() * dMines.length)];
+              b = fSafes[Math.floor(Math.random() * fSafes.length)];
+            }
+          }
+
+          if (a === -1 && fMines.length > 0 && fSafes.length > 0 && (D.length > 0 ? r < 0.90 : r < 0.35)) {
+            a = fMines[Math.floor(Math.random() * fMines.length)];
+            b = fSafes[Math.floor(Math.random() * fSafes.length)];
+          }
+
+          if (a === -1) {
+            const otherMines = [], otherSafes = [];
+            for (let k = 0; k < allowedCells.length; k++) {
+              const idx = allowedCells[k];
+              if (res.state[idx] === 0) continue;
+              (mines[idx] ? otherMines : otherSafes).push(idx);
+            }
+            const canPullIn = otherMines.length > 0 && fSafes.length > 0;
+            const canPushOut = fMines.length > 0 && otherSafes.length > 0;
+            if (canPushOut && (!canPullIn || Math.random() < 0.5)) {
+              a = fMines[Math.floor(Math.random() * fMines.length)];
+              b = otherSafes[Math.floor(Math.random() * otherSafes.length)];
+            } else if (canPullIn) {
+              a = otherMines[Math.floor(Math.random() * otherMines.length)];
+              b = fSafes[Math.floor(Math.random() * fSafes.length)];
+            } else if (fMines.length > 0 && fSafes.length > 0) {
+              a = fMines[Math.floor(Math.random() * fMines.length)];
+              b = fSafes[Math.floor(Math.random() * fSafes.length)];
+            }
+          }
+
+          if (a === -1 || b === -1 || a === b) break;
+
+          mines[a] = 0;
+          mines[b] = 1;
+          const nextRes = solveBoard(mines, rows, cols, clampedMines, startIdx, solverOpts);
+          totalSolves++;
+
+          if (nextRes.solved) {
+            return { mines, adj: nextRes.adj, verifiedNoGuess: true, maxTierUsed: nextRes.maxTierUsed, steps: nextRes.steps, solves: totalSolves, elapsedMs: performance.now() - t0 };
+          }
+          if (nextRes.solvedCount > bestGlobalSolved) {
+            bestGlobalSolved = nextRes.solvedCount;
+            bestGlobalMines = mines.slice();
+          }
+
+          const delta = nextRes.solvedCount - res.solvedCount;
+          let accept = false;
+          if (delta > 0) { accept = true; stagnation = 0; }
+          else if (delta === 0 && stagnation < 12 && Math.random() < 0.45) { accept = true; stagnation++; }
+          else if (stagnation >= 8 && delta >= -8 && Math.random() < 0.25) { accept = true; stagnation++; }
+          else stagnation++;
+
+          if (accept) res = nextRes;
+          else { mines[a] = 1; mines[b] = 0; }
+          if (stagnation > 22) break;
+        }
+      }
+
+      const finalRes = solveBoard(bestGlobalMines, rows, cols, clampedMines, startIdx, auditOpts);
+      return { mines: bestGlobalMines, adj: finalRes.adj, verifiedNoGuess: finalRes.solved, maxTierUsed: finalRes.maxTierUsed, steps: finalRes.steps, solves: totalSolves, elapsedMs: performance.now() - t0 };
+    }
+
+    function titleForRule(rule) {
+      switch (rule) {
+        case 'single_safe': return '单格规则 · 确定安全';
+        case 'single_mine': return '单格规则 · 确定是雷';
+        case 'subset_diff': return '相邻差分推理';
+        case 'csp_local': return '局部组合逻辑';
+        case 'global_count':
+        case 'global_zero':
+        case 'global_all_mines': return '剩余总雷数推演';
+        default: return '逻辑推理提示';
+      }
+    }
+
+    function describeRule(rule) {
+      switch (rule) {
+        case 'single_safe': return '高亮数字周围的雷已全部标齐';
+        case 'single_mine': return '高亮数字剩余未翻格数正好等于剩余雷数';
+        case 'subset_diff': return '对比高亮的两个相邻数字的共享区域与差集';
+        case 'csp_local': return '枚举高亮边界数字的所有合法布雷组合后发现';
+        case 'global_count': return '结合高亮边界约束与盘面剩余总雷数推算';
+        case 'global_zero': return '盘面所有地雷已全部确定';
+        case 'global_all_mines': return '剩余未翻开格子数恰好等于剩余雷数';
+        default: return '根据当前已知数字推理';
+      }
+    }
+
+    function getLogicalHint(playerRevealed, playerFlagged, adj, neighbors, totalMines) {
+      const n = playerRevealed.length;
+      const state = new Uint8Array(n);
+      for (let i = 0; i < n; i++) if (playerRevealed[i]) state[i] = 1;
+
+      for (let i = 0; i < n; i++) {
+        if (!playerRevealed[i]) continue;
+        const nb = neighbors[i];
+        let flagCnt = 0;
+        const flaggedNb = [];
+        for (let k = 0; k < nb.length; k++) {
+          if (playerFlagged[nb[k]] && !playerRevealed[nb[k]]) {
+            flagCnt++;
+            flaggedNb.push(nb[k]);
+          }
+        }
+        if (flagCnt > adj[i]) {
+          return {
+            type: 'flag_conflict',
+            title: '插旗数量冲突',
+            message: `高亮数字 ${adj[i]} 周围插了 ${flagCnt} 面旗，至少有 1 面旗插错了，请检查并取消多余旗帜。`,
+            clues: [i],
+            safes: [],
+            mines: [],
+            badFlags: flaggedNb,
+          };
+        }
+      }
+
+      const opts = { maxNodes: 60000, explain: true };
+      for (let guard = 0; guard < n; guard++) {
+        const step = findLogicalStep(state, adj, neighbors, totalMines, opts);
+        if (!step || step.contradiction) break;
+
+        const misflaggedSafes = step.safes.filter((idx) => playerFlagged[idx]);
+        const unflaggedMines = step.mines.filter((idx) => !playerFlagged[idx]);
+        const unrevealedSafes = step.safes.filter((idx) => !playerRevealed[idx]);
+
+        if (misflaggedSafes.length > 0) {
+          return {
+            type: 'wrong_flag',
+            title: '发现插错的旗帜',
+            message: `${describeRule(step.rule)}：绿色高亮的插旗格在逻辑上必定安全，请取消插旗后再翻开。`,
+            rule: step.rule,
+            tier: step.tier,
+            clues: step.clues,
+            safes: misflaggedSafes,
+            mines: [],
+            badFlags: misflaggedSafes,
+          };
+        }
+
+        if (unrevealedSafes.length > 0 || unflaggedMines.length > 0) {
+          const parts = [];
+          if (unrevealedSafes.length > 0) parts.push(`绿色高亮的 ${unrevealedSafes.length} 格必定安全`);
+          if (unflaggedMines.length > 0) parts.push(`红色高亮的 ${unflaggedMines.length} 格必定是雷`);
+          return {
+            type: 'deduction',
+            title: titleForRule(step.rule),
+            message: `${describeRule(step.rule)}：${parts.join('，')}。`,
+            rule: step.rule,
+            tier: step.tier,
+            clues: step.clues,
+            safes: unrevealedSafes,
+            mines: unflaggedMines,
+            badFlags: [],
+          };
+        }
+
+        let progressed = false;
+        for (let i = 0; i < step.mines.length; i++) {
+          if (state[step.mines[i]] === 0) {
+            state[step.mines[i]] = 2;
+            progressed = true;
+          }
+        }
+        if (!progressed) break;
+      }
+      return null;
+    }
+
+    return {
+      PRESETS,
+      recommendedMines,
+      getMaxRecommendedMines,
+      buildNeighbors,
+      computeAdjacency,
+      solveBoard,
+      generateNoGuessBoard,
+      getLogicalHint,
+    };
+  })();
+
+  // =========================================================================
+  // 2. Crisp Vector SVG Icons & Subtle Synthesized Web Audio
+  // =========================================================================
+  const SVG = {
+    flag: `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5v17" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="color:var(--text-secondary)"/><path d="M7.5 4.2l11.2 4.3L7.5 13V4.2z" fill="#ef4444"/><path d="M4.5 20.5h7" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="color:var(--text-secondary)"/></svg>`,
+    wrongFlag: `<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5v17" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><path d="M7.5 4.2l10.5 4.1L7.5 12.6V4.2z" fill="#fca5a5"/><path d="M5 5l14 14M19 5L5 19" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    mine: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5.3" fill="currentColor" style="color:var(--text)"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--text)"/><circle cx="10.2" cy="10.2" r="1.5" fill="#ffffff" opacity="0.85"/></svg>`,
+    mineExploded: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5.5" fill="#dc2626"/><path d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2M5.2 5.2l2.3 2.3M16.5 16.5l2.3 2.3M18.8 5.2l-2.3 2.3M7.5 16.5l-2.3 2.3" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="1.6" fill="#fef08a"/></svg>`,
+    faceIdle: `<circle cx="16" cy="16" r="13" fill="#fde047" stroke="#eab308" stroke-width="1.6"/><circle cx="11.5" cy="13" r="1.7" fill="#1e293b"/><circle cx="20.5" cy="13" r="1.7" fill="#1e293b"/><path d="M11 19.2c1.4 1.9 3.2 2.6 5 2.6s3.6-.7 5-2.6" fill="none" stroke="#1e293b" stroke-width="1.9" stroke-linecap="round"/>`,
+    faceTense: `<circle cx="16" cy="16" r="13" fill="#fde047" stroke="#eab308" stroke-width="1.6"/><circle cx="11.5" cy="13" r="1.7" fill="#1e293b"/><circle cx="20.5" cy="13" r="1.7" fill="#1e293b"/><circle cx="16" cy="20.2" r="2.6" fill="none" stroke="#1e293b" stroke-width="1.9"/>`,
+    faceWin: `<circle cx="16" cy="16" r="13" fill="#fde047" stroke="#eab308" stroke-width="1.6"/><rect x="7.5" y="10.2" width="7.2" height="4.8" rx="1.8" fill="#0f172a"/><rect x="17.3" y="10.2" width="7.2" height="4.8" rx="1.8" fill="#0f172a"/><path d="M14.7 12.2h2.6" stroke="#0f172a" stroke-width="1.8"/><path d="M10.5 19.2c1.5 2.1 3.5 2.8 5.5 2.8s4-.7 5.5-2.8" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>`,
+    faceLose: `<circle cx="16" cy="16" r="13" fill="#fca5a5" stroke="#ef4444" stroke-width="1.6"/><path d="M9.6 11.2l3.4 3.4M13 11.2l-3.4 3.4M19 11.2l3.4 3.4M22.4 11.2l-3.4 3.4" stroke="#7f1d1d" stroke-width="1.9" stroke-linecap="round"/><path d="M11.2 21.8c1.4-1.8 3.1-2.5 4.8-2.5s3.4.7 4.8 2.5" fill="none" stroke="#7f1d1d" stroke-width="1.9" stroke-linecap="round"/>`,
+    sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>`,
+    moon: `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`,
+  };
+
+  const SoundFX = (function () {
+    let ctx = null;
+    let enabled = true;
+
+    function getCtx() {
+      if (!enabled) return null;
+      try {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function tone(freq, duration, type, gainPeak, delay = 0) {
+      const c = getCtx();
+      if (!c) return;
+      try {
+        const t = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gainPeak, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(t);
+        osc.stop(t + duration + 0.02);
+      } catch (_) {}
+    }
+
+    return {
+      setEnabled(v) { enabled = v; },
+      isEnabled() { return enabled; },
+      dig() { tone(440, 0.055, 'triangle', 0.06); },
+      cascade() { tone(520, 0.07, 'sine', 0.055); tone(680, 0.08, 'sine', 0.045, 0.035); },
+      flag(on) { tone(on ? 620 : 360, 0.055, 'sine', 0.055); },
+      hint() { tone(587, 0.08, 'sine', 0.05); tone(880, 0.12, 'sine', 0.045, 0.06); },
+      win() {
+        tone(523.25, 0.14, 'triangle', 0.07, 0);
+        tone(659.25, 0.14, 'triangle', 0.07, 0.09);
+        tone(783.99, 0.16, 'triangle', 0.07, 0.18);
+        tone(1046.5, 0.30, 'triangle', 0.08, 0.27);
+      },
+      boom() {
+        tone(140, 0.24, 'sawtooth', 0.09, 0);
+        tone(82, 0.34, 'triangle', 0.1, 0.04);
+      },
+    };
+  })();
+
+  // Safe localStorage wrapper (works seamlessly in sandboxed iframes too)
+  const Store = {
+    get(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? JSON.parse(v) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    },
+    set(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_) {}
+    },
+  };
+
+  // =========================================================================
+  // 3. Game State & Interactive Controller
+  // =========================================================================
+  const App = (function () {
+    const E = MinesweeperEngine;
+
+    const cfg = {
+      presetId: 'beginner',
+      rows: 9,
+      cols: 9,
+      mines: 10,
+      densityMode: 'classic',
+      inputMode: 'dig', // 'dig' | 'flag'
+      cellSize: 36,
+      autoFit: true,
+    };
+
+    let game = null;
+    let timerId = null;
+    let currentHint = null;
+    let cellEls = [];
+    let longPressTimer = null;
+    let longPressTriggered = false;
+    let activePointer = null; // { idx, x, y, moved }
+
+    const $ = (id) => document.getElementById(id);
+
+    function init() {
+      // Restore saved theme & sound preference
+      const savedTheme = Store.get('ms_theme', 'light');
+      applyTheme(savedTheme);
+      const savedSound = Store.get('ms_sound', true);
+      SoundFX.setEnabled(savedSound);
+      $('btnSound').classList.toggle('active', savedSound);
+
+      bindEvents();
+      syncCustomControlsFromState();
+      renderRecords();
+      startNewGame(cfg.rows, cfg.cols, cfg.mines, cfg.presetId);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      $('themeIcon').innerHTML = theme === 'dark' ? SVG.sun : SVG.moon;
+      $('themeLabel').textContent = theme === 'dark' ? '浅色' : '深色';
+      Store.set('ms_theme', theme);
+    }
+
+    function bindEvents() {
+      $('btnTheme').addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') || 'light';
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+      });
+
+      $('btnSound').addEventListener('click', () => {
+        const next = !SoundFX.isEnabled();
+        SoundFX.setEnabled(next);
+        $('btnSound').classList.toggle('active', next);
+        Store.set('ms_sound', next);
+        if (next) SoundFX.dig();
+      });
+
+      // Preset buttons
+      $('presetBar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        const pid = btn.dataset.preset;
+        if (pid === 'custom') {
+          $('customDrawer').classList.toggle('open');
+          highlightPresetButton(cfg.presetId, $('customDrawer').classList.contains('open'));
+          return;
+        }
+        const p = E.PRESETS[pid];
+        if (!p) return;
+        $('customDrawer').classList.remove('open');
+        cfg.presetId = pid;
+        cfg.rows = p.rows;
+        cfg.cols = p.cols;
+        cfg.mines = p.mines;
+        cfg.autoFit = true;
+        highlightPresetButton(pid, false);
+        syncCustomControlsFromState();
+        startNewGame(p.rows, p.cols, p.mines, pid);
+      });
+
+      // Quick square chips
+      document.querySelectorAll('[data-sq]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const s = parseInt(btn.dataset.sq, 10);
+          $('rangeRows').value = $('inputRows').value = s;
+          $('rangeCols').value = $('inputCols').value = s;
+          if (cfg.densityMode === 'manual') cfg.densityMode = 'classic';
+          updateDensityChips();
+          updateCustomPreview(true);
+        });
+      });
+
+      // Density mode chips
+      document.querySelectorAll('[data-density]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cfg.densityMode = btn.dataset.density;
+          updateDensityChips();
+          updateCustomPreview(cfg.densityMode !== 'manual');
+        });
+      });
+
+      // Custom range/number inputs
+      const linkPair = (rangeId, inputId, isMine) => {
+        const rEl = $(rangeId), iEl = $(inputId);
+        rEl.addEventListener('input', () => {
+          iEl.value = rEl.value;
+          if (isMine) { cfg.densityMode = 'manual'; updateDensityChips(); }
+          updateCustomPreview(!isMine && cfg.densityMode !== 'manual');
+        });
+        iEl.addEventListener('change', () => {
+          const mn = parseInt(rEl.min, 10), mx = parseInt(rEl.max, 10);
+          let v = parseInt(iEl.value, 10);
+          if (isNaN(v)) v = mn;
+          v = Math.max(mn, Math.min(mx, v));
+          rEl.value = iEl.value = v;
+          if (isMine) { cfg.densityMode = 'manual'; updateDensityChips(); }
+          updateCustomPreview(!isMine && cfg.densityMode !== 'manual');
+        });
+      };
+      linkPair('rangeRows', 'inputRows', false);
+      linkPair('rangeCols', 'inputCols', false);
+      linkPair('rangeMines', 'inputMines', true);
+
+      $('btnApplyCustom').addEventListener('click', () => {
+        const rows = clampInt($('inputRows').value, 6, 30);
+        const cols = clampInt($('inputCols').value, 6, 30);
+        const maxM = E.getMaxRecommendedMines(rows, cols);
+        const mines = clampInt($('inputMines').value, 1, maxM);
+        cfg.presetId = 'custom';
+        cfg.rows = rows;
+        cfg.cols = cols;
+        cfg.mines = mines;
+        cfg.autoFit = true;
+        $('customDrawer').classList.remove('open');
+        highlightPresetButton('custom', false);
+        startNewGame(rows, cols, mines, 'custom');
+      });
+
+      // Mode switch
+      $('modeDig').addEventListener('click', () => setInputMode('dig'));
+      $('modeFlag').addEventListener('click', () => setInputMode('flag'));
+
+      // Reset & Hint & Zoom
+      $('btnReset').addEventListener('click', () => startNewGame(cfg.rows, cfg.cols, cfg.mines, cfg.presetId));
+      $('btnHint').addEventListener('click', requestHint);
+
+      $('btnZoomOut').addEventListener('click', () => {
+        cfg.autoFit = false;
+        setCellSize(Math.max(20, cfg.cellSize - 4));
+      });
+      $('btnZoomIn').addEventListener('click', () => {
+        cfg.autoFit = false;
+        setCellSize(Math.min(48, cfg.cellSize + 4));
+      });
+      $('btnZoomFit').addEventListener('click', () => {
+        cfg.autoFit = true;
+        autoFitCellSize();
+      });
+
+      window.addEventListener('resize', () => {
+        if (cfg.autoFit) autoFitCellSize();
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'r') {
+          startNewGame(cfg.rows, cfg.cols, cfg.mines, cfg.presetId);
+        } else if (k === 'h') {
+          if (!$('btnHint').disabled) requestHint();
+        } else if (k === 'f') {
+          setInputMode(cfg.inputMode === 'dig' ? 'flag' : 'dig');
+        }
+      });
+    }
+
+    function clampInt(val, min, max) {
+      const n = parseInt(val, 10);
+      if (isNaN(n)) return min;
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function highlightPresetButton(activeId, customOpen) {
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        const pid = btn.dataset.preset;
+        const isActive = pid === activeId || (pid === 'custom' && customOpen);
+        btn.classList.toggle('active', isActive);
+      });
+    }
+
+    function updateDensityChips() {
+      document.querySelectorAll('[data-density]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.density === cfg.densityMode);
+      });
+    }
+
+    function syncCustomControlsFromState() {
+      $('rangeRows').value = $('inputRows').value = cfg.rows;
+      $('rangeCols').value = $('inputCols').value = cfg.cols;
+      const maxM = E.getMaxRecommendedMines(cfg.rows, cfg.cols);
+      $('rangeMines').max = $('inputMines').max = maxM;
+      $('rangeMines').value = $('inputMines').value = Math.min(cfg.mines, maxM);
+      updateCustomPreview(false);
+    }
+
+    function updateCustomPreview(recalcMines) {
+      const rows = clampInt($('rangeRows').value, 6, 30);
+      const cols = clampInt($('rangeCols').value, 6, 30);
+      const maxM = E.getMaxRecommendedMines(rows, cols);
+      $('rangeMines').max = $('inputMines').max = maxM;
+
+      let mines;
+      if (recalcMines) {
+        mines = E.recommendedMines(rows, cols, cfg.densityMode);
+      } else {
+        mines = clampInt($('rangeMines').value, 1, maxM);
+      }
+      $('rangeMines').value = $('inputMines').value = mines;
+      $('valRows').textContent = rows;
+      $('valCols').textContent = cols;
+      $('valMines').textContent = mines;
+
+      const area = rows * cols;
+      const pct = ((mines / area) * 100).toFixed(1);
+      $('customSummary').innerHTML = `共 <strong>${area}</strong> 格 · <strong>${mines}</strong> 颗雷 · 雷密度 <strong>${pct}%</strong>（无猜安全上限 ${maxM} 雷）`;
+    }
+
+    function setInputMode(mode) {
+      cfg.inputMode = mode;
+      $('modeDig').classList.toggle('active', mode === 'dig');
+      $('modeFlag').classList.toggle('active', mode === 'flag');
+    }
+
+    function setCellSize(px) {
+      cfg.cellSize = px;
+      document.documentElement.style.setProperty('--cell-size', px + 'px');
+      $('btnZoomFit').textContent = `${Math.round((px / 32) * 100)}%`;
+    }
+
+    function autoFitCellSize() {
+      const vp = $('boardViewport');
+      const availW = Math.max(240, vp.clientWidth - 36);
+      const cols = cfg.cols;
+      const ideal = Math.floor((availW - (cols - 1) * 2) / cols);
+      // Keep tiles comfortably clickable on both desktop and mobile (min 26px, max 40px)
+      const clamped = Math.max(26, Math.min(40, ideal));
+      setCellSize(clamped);
+    }
+
+    function startNewGame(rows, cols, mines, presetId) {
+      stopTimer();
+      clearHintVisuals();
+
+      const n = rows * cols;
+      const neighbors = E.buildNeighbors(rows, cols);
+      const safeMines = Math.max(1, Math.min(mines, E.getMaxRecommendedMines(rows, cols)));
+
+      game = {
+        presetId,
+        rows,
+        cols,
+        n,
+        totalMines: safeMines,
+        neighbors,
+        status: 'ready', // 'ready' | 'playing' | 'won' | 'lost'
+        mines: null,
+        adj: null,
+        revealed: new Uint8Array(n),
+        flagged: new Uint8Array(n),
+        revealedCount: 0,
+        flagCount: 0,
+        explodedIdx: -1,
+        seconds: 0,
+        usedAssist: false,
+        genInfo: null,
+        lastSafeSnapshot: null, // allows undoing a misclick to prove logic was available!
+      };
+
+      $('faceSvg').innerHTML = SVG.faceIdle;
+      $('btnHint').disabled = true;
+      updateHUD();
+      setStatusStrip(
+        'ready',
+        '首击必安全',
+        `当前规格 ${rows}×${cols}（${safeMines} 雷，密度 ${((safeMines / n) * 100).toFixed(1)}%）。请点击任意格子开始，系统将动态布雷并验证 100% 无需盲猜。`,
+        []
+      );
+
+      buildBoardDOM();
+      if (cfg.autoFit) autoFitCellSize();
+    }
+
+    function buildBoardDOM() {
+      const grid = $('boardGrid');
+      grid.style.setProperty('--rows', game.rows);
+      grid.style.setProperty('--cols', game.cols);
+      grid.innerHTML = '';
+
+      const frag = document.createDocumentFragment();
+      cellEls = new Array(game.n);
+
+      for (let i = 0; i < game.n; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cell closed';
+        btn.dataset.idx = i;
+        btn.setAttribute('aria-label', `第 ${Math.floor(i / game.cols) + 1} 行 第 ${(i % game.cols) + 1} 列`);
+
+        // Pointer & Mouse interactions (macOS Ctrl+Click & touch pan-drag safe)
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          onRightClickCell(i);
+        });
+
+        btn.addEventListener('pointerdown', (e) => {
+          if (e.button === 2 || e.ctrlKey) return;
+          if (game.status === 'won' || game.status === 'lost') return;
+
+          activePointer = { idx: i, x: e.clientX, y: e.clientY, moved: false };
+
+          if (game.revealed[i]) {
+            highlightChordNeighbors(i, true);
+          } else if (!game.flagged[i]) {
+            btn.classList.add('pressed');
+            $('faceSvg').innerHTML = SVG.faceTense;
+          }
+
+          // Touch long-press to toggle flag (iPhone ready!)
+          if (e.pointerType === 'touch') {
+            longPressTriggered = false;
+            clearTimeout(longPressTimer);
+            longPressTimer = setTimeout(() => {
+              if (!activePointer || activePointer.moved) return;
+              longPressTriggered = true;
+              btn.classList.remove('pressed');
+              if (game.status === 'playing' && !game.revealed[i]) {
+                toggleFlag(i);
+              }
+            }, 340);
+          }
+        });
+
+        btn.addEventListener('pointermove', (e) => {
+          if (!activePointer || activePointer.idx !== i || activePointer.moved) return;
+          if (Math.hypot(e.clientX - activePointer.x, e.clientY - activePointer.y) > 10) {
+            activePointer.moved = true;
+            clearTimeout(longPressTimer);
+            btn.classList.remove('pressed');
+            highlightChordNeighbors(i, false);
+            if (game.status === 'playing' || game.status === 'ready') {
+              $('faceSvg').innerHTML = SVG.faceIdle;
+            }
+          }
+        });
+
+        btn.addEventListener('pointerup', (e) => {
+          clearTimeout(longPressTimer);
+          btn.classList.remove('pressed');
+          highlightChordNeighbors(i, false);
+          if (game.status === 'playing' || game.status === 'ready') {
+            $('faceSvg').innerHTML = SVG.faceIdle;
+          }
+          const ptr = activePointer;
+          activePointer = null;
+          if (e.button === 2 || e.ctrlKey) return;
+          if (!ptr || ptr.idx !== i || ptr.moved) return;
+          if (e.pointerType === 'touch' && longPressTriggered) {
+            longPressTriggered = false;
+            return;
+          }
+          if (e.button === 1) {
+            onChordCell(i);
+            return;
+          }
+          if (e.shiftKey || e.metaKey) {
+            onRightClickCell(i);
+            return;
+          }
+          onPrimaryClickCell(i);
+        });
+
+        btn.addEventListener('pointerleave', () => {
+          clearTimeout(longPressTimer);
+          btn.classList.remove('pressed');
+          highlightChordNeighbors(i, false);
+          if (activePointer && activePointer.idx === i) activePointer = null;
+          if (game.status === 'playing' || game.status === 'ready') {
+            $('faceSvg').innerHTML = SVG.faceIdle;
+          }
+        });
+
+        btn.addEventListener('pointercancel', () => {
+          clearTimeout(longPressTimer);
+          btn.classList.remove('pressed');
+          highlightChordNeighbors(i, false);
+          activePointer = null;
+          if (game.status === 'playing' || game.status === 'ready') {
+            $('faceSvg').innerHTML = SVG.faceIdle;
+          }
+        });
+
+        cellEls[i] = btn;
+        frag.appendChild(btn);
+      }
+
+      grid.appendChild(frag);
+    }
+
+    function highlightChordNeighbors(idx, on) {
+      if (!game || !game.revealed[idx] || !game.adj || game.adj[idx] === 0) return;
+      const nb = game.neighbors[idx];
+      for (let k = 0; k < nb.length; k++) {
+        const u = nb[k];
+        if (!game.revealed[u] && !game.flagged[u]) {
+          cellEls[u].classList.toggle('chord-highlight', on);
+        }
+      }
+    }
+
+    function onPrimaryClickCell(idx) {
+      if (!game || game.status === 'won' || game.status === 'lost') return;
+
+      // First click ALWAYS digs (even if user left flag mode on accidentally) and dynamically generates the board!
+      if (game.status === 'ready') {
+        initializeBoardOnFirstClick(idx);
+        return;
+      }
+
+      if (game.revealed[idx]) {
+        onChordCell(idx);
+        return;
+      }
+
+      if (cfg.inputMode === 'flag') {
+        toggleFlag(idx);
+        return;
+      }
+
+      if (game.flagged[idx]) return;
+      revealCellWithSafetySnapshot(idx);
+    }
+
+    function onRightClickCell(idx) {
+      if (!game || game.status !== 'playing') return;
+      if (game.revealed[idx]) {
+        onChordCell(idx);
+        return;
+      }
+      toggleFlag(idx);
+    }
+
+    function initializeBoardOnFirstClick(startIdx) {
+      const gen = E.generateNoGuessBoard(game.rows, game.cols, game.totalMines, startIdx, {
+        neighbors: game.neighbors,
+      });
+
+      game.mines = gen.mines;
+      game.adj = gen.adj;
+      game.genInfo = gen;
+      game.status = 'playing';
+      $('btnHint').disabled = false;
+
+      startTimer();
+      const opened = floodReveal(startIdx);
+      SoundFX.cascade();
+      updateHUD();
+
+      const tierNames = { 1: 'L1 基础单格', 2: 'L2 相邻差分', 3: 'L3 组合/余雷推理' };
+      const tierLabel = tierNames[gen.maxTierUsed] || 'L2';
+      const ms = Math.max(0.1, gen.elapsedMs).toFixed(1);
+
+      if (gen.verifiedNoGuess) {
+        setStatusStrip(
+          'verified',
+          '100% 无猜已验证',
+          `首击安全展开 ${opened} 格！本局由动态布雷引擎实时验证（耗时 ${ms}ms · 最高推理深度：${tierLabel}），全程保证有确定逻辑可推。`,
+          []
+        );
+      } else {
+        setStatusStrip(
+          'ready',
+          '动态布雷完成',
+          `当前自定义高密度规格已动态生成并尽量降低猜测概率（耗时 ${ms}ms）。`,
+          []
+        );
+      }
+
+      checkWinCondition();
+    }
+
+    function toggleFlag(idx) {
+      if (game.revealed[idx]) return;
+      clearHintVisuals();
+      if (game.flagged[idx]) {
+        game.flagged[idx] = 0;
+        game.flagCount--;
+        SoundFX.flag(false);
+      } else {
+        game.flagged[idx] = 1;
+        game.flagCount++;
+        SoundFX.flag(true);
+      }
+      renderCell(idx);
+      updateHUD();
+    }
+
+    function onChordCell(idx) {
+      if (!game || game.status !== 'playing' || !game.revealed[idx]) return;
+      const num = game.adj[idx];
+      if (num === 0) return;
+
+      const nb = game.neighbors[idx];
+      let flags = 0;
+      const targets = [];
+      for (let k = 0; k < nb.length; k++) {
+        const u = nb[k];
+        if (game.flagged[u]) flags++;
+        else if (!game.revealed[u]) targets.push(u);
+      }
+      if (flags !== num || targets.length === 0) return;
+
+      // Save snapshot before chording in case a misplaced flag causes detonation
+      saveSnapshot();
+      clearHintVisuals();
+
+      let hitMine = -1;
+      let totalOpened = 0;
+      for (let k = 0; k < targets.length; k++) {
+        const u = targets[k];
+        if (game.mines[u]) {
+          hitMine = u;
+          break;
+        }
+        totalOpened += floodReveal(u);
+      }
+
+      if (hitMine !== -1) {
+        triggerDefeat(hitMine);
+      } else if (totalOpened > 0) {
+        totalOpened > 3 ? SoundFX.cascade() : SoundFX.dig();
+        updateHUD();
+        checkWinCondition();
+      }
+    }
+
+    function saveSnapshot() {
+      game.lastSafeSnapshot = {
+        revealed: game.revealed.slice(),
+        flagged: game.flagged.slice(),
+        revealedCount: game.revealedCount,
+        flagCount: game.flagCount,
+      };
+    }
+
+    function revealCellWithSafetySnapshot(idx) {
+      saveSnapshot();
+      clearHintVisuals();
+
+      if (game.mines[idx]) {
+        triggerDefeat(idx);
+        return;
+      }
+
+      const opened = floodReveal(idx);
+      if (opened > 3) SoundFX.cascade();
+      else SoundFX.dig();
+      updateHUD();
+      checkWinCondition();
+    }
+
+    function floodReveal(startIdx) {
+      if (game.revealed[startIdx] || game.flagged[startIdx]) return 0;
+      const q = [startIdx];
+      game.revealed[startIdx] = 1;
+      game.revealedCount++;
+      renderCell(startIdx);
+      let opened = 1;
+
+      while (q.length > 0) {
+        const cur = q.pop();
+        if (game.adj[cur] === 0) {
+          const nb = game.neighbors[cur];
+          for (let k = 0; k < nb.length; k++) {
+            const nxt = nb[k];
+            if (!game.revealed[nxt] && !game.flagged[nxt] && !game.mines[nxt]) {
+              game.revealed[nxt] = 1;
+              game.revealedCount++;
+              opened++;
+              renderCell(nxt);
+              q.push(nxt);
+            }
+          }
+        }
+      }
+      return opened;
+    }
+
+    function checkWinCondition() {
+      const safeTotal = game.n - game.totalMines;
+      if (game.revealedCount < safeTotal) return;
+
+      game.status = 'won';
+      stopTimer();
+      clearHintVisuals();
+      $('btnHint').disabled = true;
+      $('faceSvg').innerHTML = SVG.faceWin;
+      SoundFX.win();
+
+      // Auto-flag all remaining unflagged mines cleanly
+      for (let i = 0; i < game.n; i++) {
+        if (game.mines[i] && !game.flagged[i]) {
+          game.flagged[i] = 1;
+          game.flagCount++;
+          renderCell(i);
+        }
+      }
+      updateHUD();
+
+      let recordNote = '';
+      if (!game.usedAssist && game.presetId !== 'custom') {
+        const records = Store.get('ms_records', {});
+        const prev = records[game.presetId];
+        if (prev === undefined || game.seconds < prev) {
+          records[game.presetId] = game.seconds;
+          Store.set('ms_records', records);
+          renderRecords();
+          recordNote = ' 🎉 刷新个人最佳纪录！';
+        }
+      }
+
+      setStatusStrip(
+        'verified',
+        '完美通关',
+        `恭喜！用时 ${game.seconds} 秒清空全部 ${safeTotal} 个安全格${game.usedAssist ? '（本局使用了提示/回退）' : '（纯手推零提示）'}。${recordNote}`,
+        [{ label: '再来一局', onClick: () => startNewGame(cfg.rows, cfg.cols, cfg.mines, cfg.presetId) }]
+      );
+    }
+
+    function triggerDefeat(explodedIdx) {
+      game.status = 'lost';
+      game.explodedIdx = explodedIdx;
+      stopTimer();
+      clearHintVisuals();
+      $('btnHint').disabled = true;
+      $('faceSvg').innerHTML = SVG.faceLose;
+      SoundFX.boom();
+
+      // Reveal all mines & highlight wrong flags
+      for (let i = 0; i < game.n; i++) {
+        if (game.mines[i] || game.flagged[i]) renderCell(i);
+      }
+
+      const actions = [];
+      if (game.lastSafeSnapshot) {
+        actions.push({
+          label: '回退此步并看推理',
+          onClick: undoLastMistakeAndShowHint,
+        });
+      }
+      actions.push({
+        label: '重新开局',
+        onClick: () => startNewGame(cfg.rows, cfg.cols, cfg.mines, cfg.presetId),
+      });
+
+      setStatusStrip(
+        'danger',
+        '踩到地雷',
+        '这步不小心踩雷了！可以点击「回退此步并看推理」来验证刚才其实有 100% 确定的逻辑解，或直接重开。',
+        actions
+      );
+    }
+
+    function undoLastMistakeAndShowHint() {
+      if (!game || !game.lastSafeSnapshot) return;
+      const snap = game.lastSafeSnapshot;
+      game.revealed = snap.revealed.slice();
+      game.flagged = snap.flagged.slice();
+      game.revealedCount = snap.revealedCount;
+      game.flagCount = snap.flagCount;
+      game.explodedIdx = -1;
+      game.status = 'playing';
+      game.usedAssist = true;
+      $('btnHint').disabled = false;
+      $('faceSvg').innerHTML = SVG.faceIdle;
+
+      for (let i = 0; i < game.n; i++) renderCell(i);
+      updateHUD();
+      startTimer();
+      requestHint();
+    }
+
+    function requestHint() {
+      if (!game || game.status !== 'playing') return;
+      clearHintVisuals();
+
+      const hint = E.getLogicalHint(
+        game.revealed,
+        game.flagged,
+        game.adj,
+        game.neighbors,
+        game.totalMines
+      );
+
+      if (!hint) {
+        setStatusStrip('hint', '未发现提示', '当前状态没有找到额外推理步骤。', []);
+        return;
+      }
+
+      game.usedAssist = true;
+      currentHint = hint;
+      SoundFX.hint();
+
+      for (const c of hint.clues) cellEls[c].classList.add('hint-clue');
+      for (const s of hint.safes) cellEls[s].classList.add('hint-safe');
+      for (const m of hint.mines) cellEls[m].classList.add('hint-mine');
+
+      // Scroll first target cell smoothly into view on large boards
+      const focusIdx = hint.safes[0] !== undefined ? hint.safes[0] : (hint.mines[0] !== undefined ? hint.mines[0] : hint.clues[0]);
+      if (focusIdx !== undefined && cellEls[focusIdx]) {
+        cellEls[focusIdx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+
+      const actions = [];
+      if (hint.type === 'deduction') {
+        actions.push({ label: '执行此步', onClick: applyCurrentHint });
+      } else if (hint.type === 'wrong_flag') {
+        actions.push({
+          label: '取消错旗',
+          onClick: () => {
+            for (const f of hint.badFlags) {
+              if (game.flagged[f]) {
+                game.flagged[f] = 0;
+                game.flagCount--;
+                renderCell(f);
+              }
+            }
+            clearHintVisuals();
+            updateHUD();
+          },
+        });
+      }
+      actions.push({
+        label: '关闭高亮',
+        onClick: () => {
+          clearHintVisuals();
+          restorePlayingStatus();
+        },
+      });
+
+      setStatusStrip(hint.type === 'deduction' ? 'hint' : 'danger', hint.title, hint.message, actions);
+    }
+
+    function restorePlayingStatus() {
+      if (!game || game.status !== 'playing' || !game.genInfo) return;
+      const tierNames = { 1: 'L1 基础单格', 2: 'L2 相邻差分', 3: 'L3 组合/余雷推理' };
+      const tierLabel = tierNames[game.genInfo.maxTierUsed] || 'L2';
+      const ms = Math.max(0.1, game.genInfo.elapsedMs).toFixed(1);
+      if (game.genInfo.verifiedNoGuess) {
+        setStatusStrip(
+          'verified',
+          '100% 无猜已验证',
+          `当前盘面 ${game.rows}×${game.cols}（${game.totalMines} 雷）已验证 100% 纯逻辑可解（生成耗时 ${ms}ms · 最高推理深度：${tierLabel}）。随时可点「推理提示」查看下一步逻辑。`,
+          []
+        );
+      }
+    }
+
+    function applyCurrentHint() {
+      if (!game || game.status !== 'playing' || !currentHint) return;
+      const h = currentHint;
+      clearHintVisuals();
+
+      for (const m of h.mines) {
+        if (!game.flagged[m] && !game.revealed[m]) {
+          game.flagged[m] = 1;
+          game.flagCount++;
+          renderCell(m);
+        }
+      }
+      let opened = 0;
+      for (const s of h.safes) {
+        if (!game.revealed[s] && !game.flagged[s]) {
+          opened += floodReveal(s);
+        }
+      }
+      if (opened > 0) SoundFX.cascade();
+      else SoundFX.flag(true);
+      updateHUD();
+      restorePlayingStatus();
+      checkWinCondition();
+    }
+
+    function clearHintVisuals() {
+      if (!currentHint) return;
+      for (const c of currentHint.clues) cellEls[c] && cellEls[c].classList.remove('hint-clue');
+      for (const s of currentHint.safes) cellEls[s] && cellEls[s].classList.remove('hint-safe');
+      for (const m of currentHint.mines) cellEls[m] && cellEls[m].classList.remove('hint-mine');
+      currentHint = null;
+    }
+
+    function renderCell(idx) {
+      const el = cellEls[idx];
+      if (!el) return;
+
+      el.className = 'cell';
+      el.innerHTML = '';
+
+      if (game.status === 'lost') {
+        if (idx === game.explodedIdx) {
+          el.classList.add('open', 'exploded');
+          el.innerHTML = SVG.mineExploded;
+          return;
+        }
+        if (game.flagged[idx] && !game.mines[idx]) {
+          el.classList.add('open', 'wrong-flag');
+          el.innerHTML = SVG.wrongFlag;
+          return;
+        }
+        if (game.mines[idx] && !game.flagged[idx]) {
+          el.classList.add('open');
+          el.innerHTML = SVG.mine;
+          return;
+        }
+      }
+
+      if (game.revealed[idx]) {
+        el.classList.add('open');
+        const val = game.adj[idx];
+        if (val > 0) {
+          el.classList.add('n' + val, 'chordable');
+          el.textContent = String(val);
+        }
+      } else {
+        el.classList.add('closed');
+        if (game.flagged[idx]) {
+          el.innerHTML = SVG.flag;
+        }
+      }
+    }
+
+    function updateHUD() {
+      const rem = game.totalMines - game.flagCount;
+      $('mineCounter').textContent = rem < 0
+        ? '-' + String(Math.abs(rem)).padStart(2, '0')
+        : String(rem).padStart(3, '0');
+
+      const safeTotal = Math.max(1, game.n - game.totalMines);
+      const pct = Math.min(100, Math.round((game.revealedCount / safeTotal) * 100));
+      $('progressPct').textContent = pct + '%';
+      $('progressBar').style.width = pct + '%';
+      $('timerDisplay').textContent = String(Math.min(999, game.seconds)).padStart(3, '0');
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerId = setInterval(() => {
+        if (game && game.status === 'playing') {
+          game.seconds++;
+          $('timerDisplay').textContent = String(Math.min(999, game.seconds)).padStart(3, '0');
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function setStatusStrip(variant, badge, text, actions) {
+      const strip = $('statusStrip');
+      strip.className = 'status-strip' + (variant && variant !== 'ready' ? ' ' + variant : '');
+      $('statusBadge').textContent = badge;
+      $('statusText').textContent = text;
+      const box = $('statusActions');
+      box.innerHTML = '';
+      for (const act of actions) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mini-action-btn';
+        b.textContent = act.label;
+        b.addEventListener('click', act.onClick);
+        box.appendChild(b);
+      }
+    }
+
+    function renderRecords() {
+      const records = Store.get('ms_records', {});
+      const list = $('recordsList');
+      const items = [
+        { id: 'beginner', label: '初级 9×9' },
+        { id: 'intermediate', label: '中级 16×16' },
+        { id: 'expert', label: '高级 16×30' },
+        { id: 'expert_portrait', label: '竖屏 30×16' },
+      ];
+      list.innerHTML = items.map((it) => {
+        const v = records[it.id];
+        return `<div class="record-item"><span>${it.label}</span><span class="record-val">${v !== undefined ? v + ' 秒' : '--'}</span></div>`;
+      }).join('');
+    }
+
+    return { init };
+  })();
+
+  document.addEventListener('DOMContentLoaded', App.init);
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="55%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- Subtle 3x3 grid backdrop -->
+  <g fill="url(#tile)" stroke="#ffffff" stroke-opacity="0.16" stroke-width="6">
+    <rect x="112" y="112" width="248" height="248" rx="44"/>
+    <rect x="388" y="112" width="248" height="248" rx="44"/>
+    <rect x="664" y="112" width="248" height="248" rx="44"/>
+    <rect x="112" y="388" width="248" height="248" rx="44"/>
+    <rect x="664" y="388" width="248" height="248" rx="44"/>
+    <rect x="112" y="664" width="248" height="248" rx="44"/>
+    <rect x="388" y="664" width="248" height="248" rx="44"/>
+    <rect x="664" y="664" width="248" height="248" rx="44"/>
+  </g>
+  <!-- Center crisp emblem tile -->
+  <rect x="356" y="356" width="312" height="312" rx="68" fill="#ffffff" fill-opacity="0.96"/>
+  <!-- Vector mine silhouette -->
+  <g stroke="#0f172a" stroke-width="26" stroke-linecap="round">
+    <line x1="512" y1="398" x2="512" y2="626"/>
+    <line x1="398" y1="512" x2="626" y2="512"/>
+    <line x1="431" y1="431" x2="593" y2="593"/>
+    <line x1="593" y1="431" x2="431" y2="593"/>
+  </g>
+  <circle cx="512" cy="512" r="76" fill="#0f172a"/>
+  <circle cx="484" cy="484" r="22" fill="#60a5fa"/>
+  <!-- Small vermilion flag accent in top-right cell -->
+  <g transform="translate(724, 168)">
+    <line x1="32" y1="12" x2="32" y2="128" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+    <polygon points="38,14 118,46 38,80" fill="#f87171"/>
+    <line x1="12" y1="128" x2="62" y2="128" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+  </g>
+</svg>

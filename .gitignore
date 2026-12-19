@@ -1,0 +1,6 @@
+.DS_Store
+ios-app/build/
+ios-app/Payload/
+ios-app/*.ipa
+*.xcuserstate
+xcuserdata/

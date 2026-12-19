@@ -1,0 +1,68 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Swift No-Guess engine stress tests
+        working-directory: ios-app
+        run: |
+          swiftc -O -parse-as-library \
+            LogicMinesweeper/Sources/MinesweeperEngine.swift \
+            Tests/EngineStressTest.swift \
+            -o /tmp/engine_test
+          /tmp/engine_test
+
+      - name: Build unsigned iOS app (arm64 iphoneos)
+        working-directory: ios-app
+        run: |
+          xcodebuild \
+            -project LogicMinesweeper.xcodeproj \
+            -scheme LogicMinesweeper \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package unsigned .ipa
+        working-directory: ios-app
+        run: |
+          rm -rf Payload LogicMinesweeper-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/LogicMinesweeper.app Payload/
+          zip -r -q LogicMinesweeper-unsigned.ipa Payload
+          ls -lh LogicMinesweeper-unsigned.ipa
+
+      - name: Upload IPA Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LogicMinesweeper-iOS-IPA
+          path: ios-app/LogicMinesweeper-unsigned.ipa
+
+      - name: Publish to GitHub Release (Direct Download)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0-ios"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ios-app/LogicMinesweeper-unsigned.ipa --clobber
+          else
+            gh release create "$TAG" ios-app/LogicMinesweeper-unsigned.ipa \
+              --title "无猜扫雷 iOS 原生安装包 (v1.0.0)" \
+              --notes "100% 离线运行的原生 SwiftUI + CoreGraphics iOS 无猜扫雷。下载 LogicMinesweeper-unsigned.ipa 后可通过 Sideloadly / AltStore / SideStore 或自签工具安装到 iOS 26 iPhone。"
+          fi
